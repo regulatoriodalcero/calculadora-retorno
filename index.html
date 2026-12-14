@@ -3,16 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Calculadora rápida de payback do Programa Fábrica Blindada.">
-<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}</style>
-</head>
-<body>
+<meta name="description" content="Calculadora de payback do Programa Fábrica Blindada por módulo contratado.">
 <title>Payback Fábrica Blindada</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* Layout: faixa azul-marinho com o nome, painel de entradas à esquerda e cards de resultado à direita; no celular, tudo em uma coluna. */
+/* Layout: faixa azul-marinho com o nome, painel de entradas à esquerda e resultados à direita; no celular, tudo em uma coluna. */
 :root {
   --navy: #041F47; --azul: #003B91; --vivo: #0043D8; --ouro: #E8B461;
   --bg: #F3F6FB; --sup: #FFFFFF; --sup2: #E9F0FB; --linha: #D3DCEA; --campo: #FFFFFF;
@@ -21,6 +17,7 @@
   --sel: #041F47; --sel-tx: #FFFFFF;
   --f-tit: "Sora", "Segoe UI", system-ui, sans-serif;
   --f-txt: "Inter", "Segoe UI", system-ui, sans-serif;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #07142B; --sup: #0E1F3D; --sup2: #132A52; --linha: #22385F; --campo: #0A1830;
@@ -32,9 +29,10 @@
   --ok: #6FD3A0; --ok-bg: #12352A; --warn: #F2C14E; --warn-bg: #3A2E0F; --no: #FF8A80; --no-bg: #3D1B1A; --sel: #E8B461; --sel-tx: #041F47; color-scheme: dark; }
 
 * { box-sizing: border-box; }
-body { background: var(--bg); color: var(--tx); font: 16px/1.5 var(--f-txt); }
+body { margin: 0; background: var(--bg); color: var(--tx); font: 16px/1.5 var(--f-txt); }
 input, button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+[hidden] { display: none !important; }
 .dentro { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 
 .faixa { background: #041F47; color: #fff; border-bottom: 3px solid #003B91; }
@@ -42,11 +40,15 @@ input, button { font: inherit; color: inherit; }
 .olho { font: 600 12px var(--f-tit); letter-spacing: .14em; text-transform: uppercase; color: #E8B461; }
 h1 { font: 700 clamp(26px, 4.5vw, 38px)/1.1 var(--f-tit); letter-spacing: -.02em; margin: 6px 0 0; }
 
-main { padding-block: 24px 48px; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
-@media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); } }
+main { padding-block: 24px 48px; display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
 
-.painel { background: var(--sup); border: 1px solid var(--linha); border-radius: 16px; padding: 20px; display: grid; gap: 16px; }
-.painel h2 { font: 600 13px var(--f-tit); letter-spacing: .1em; text-transform: uppercase; color: var(--tx2); margin: 0; }
+.entradas { display: grid; gap: 16px; min-width: 0; }
+.painel { background: var(--sup); border: 1px solid var(--linha); border-radius: 16px; padding: 20px; display: grid; gap: 16px; margin: 0; min-width: 0; }
+.painel h2 { font: 600 13px var(--f-tit); letter-spacing: .1em; text-transform: uppercase; color: var(--tx2); margin: 0; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.painel h2 em { font: 600 12px var(--f-txt); letter-spacing: 0; text-transform: none; font-style: normal; color: var(--tx2); }
+.painel > p { margin: -6px 0 0; color: var(--tx2); font-size: 14px; }
+.sub { font: 600 15px var(--f-tit); margin: 4px 0 -6px; padding-top: 12px; border-top: 1px solid var(--linha); }
 .campo { display: grid; gap: 6px; }
 .campo > label, .campo > span { font-size: 14px; font-weight: 600; color: var(--tx2); }
 .ent { display: flex; align-items: stretch; border: 1px solid var(--linha); border-radius: 10px; background: var(--campo); overflow: hidden; }
@@ -58,13 +60,48 @@ main { padding-block: 24px 48px; display: grid; grid-template-columns: minmax(0,
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg label:has(input:checked) { background: var(--sel); color: var(--sel-tx); }
 .seg label:has(input:focus-visible) { outline: 2px solid var(--foco); outline-offset: -2px; }
+
+/* Módulos */
+.mods { display: grid; gap: 8px; }
+.mod { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; cursor: pointer; background: var(--campo); }
+.mod input { width: 20px; height: 20px; margin: 0; grid-row: span 2; accent-color: var(--sel); }
+.mod b { font: 600 15px var(--f-tit); }
+.mod small { color: var(--tx2); font-size: 13px; line-height: 1.35; }
+.mod:has(input:checked) { border-color: var(--sel); box-shadow: inset 0 0 0 1px var(--sel); }
+.mod:has(input:focus-visible) { outline: 2px solid var(--foco); outline-offset: 2px; }
+.tabela-precos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tabela-precos div { border-radius: 10px; background: var(--sup2); padding: 8px 6px; text-align: center; font-size: 12px; color: var(--tx2); line-height: 1.3; }
+.tabela-precos div strong { display: block; font: 600 13px var(--f-tit); color: var(--tx); font-variant-numeric: tabular-nums; }
+.tabela-precos div.on { background: var(--sel); color: var(--sel-tx); }
+.tabela-precos div.on strong { color: var(--sel-tx); }
+
+/* Perguntas sim/não do regulatório */
+.perg { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 10px; align-items: center; padding-block: 10px; border-top: 1px solid var(--linha); }
+.perg:first-of-type { border-top: 0; padding-top: 0; }
+.perg > span { font-size: 14px; line-height: 1.4; }
+.perg .seg label { padding: 7px 6px; font-size: 14px; }
+@media (max-width: 380px) { .perg { grid-template-columns: minmax(0, 1fr); } }
+.risco { border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.45; }
+.risco strong { font: 600 15px var(--f-tit); display: block; }
+.risco.ok { background: var(--ok-bg); color: var(--ok); }
+.risco.warn { background: var(--warn-bg); color: var(--warn); }
+.risco.no { background: var(--no-bg); color: var(--no); }
+.calc-linha { font-size: 13.5px; color: var(--tx2); margin: 0; }
+.calc-linha strong { color: var(--tx); font-variant-numeric: tabular-nums; }
+
+details { border-top: 1px dashed var(--linha); padding-top: 12px; }
+details > summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--tx2); }
+details[open] > summary { margin-bottom: 12px; }
+details .grade { display: grid; gap: 12px; }
+
 .limpar { justify-self: start; background: none; border: 0; padding: 0; color: var(--tx2); font-size: 14px; text-decoration: underline; cursor: pointer; }
 
-.res { display: grid; gap: 16px; min-width: 0; }
-.frase { background: #041F47; color: #fff; border-radius: 16px; padding: 20px 22px; font: 600 clamp(18px, 2.4vw, 23px)/1.4 var(--f-tit); letter-spacing: -.01em; text-wrap: balance; border-left: 6px solid #E8B461; }
+/* Resultados */
+.res { display: grid; gap: 16px; min-width: 0; position: sticky; top: 16px; }
+@media (max-width: 900px) { .res { position: static; } }
+.frase { background: #041F47; color: #fff; border-radius: 16px; padding: 20px 22px; font: 600 clamp(18px, 2.4vw, 23px)/1.4 var(--f-tit); letter-spacing: -.01em; text-wrap: balance; border-left: 6px solid #E8B461; margin: 0; }
 .frase.vazia { background: var(--sup); color: var(--tx2); border: 1px dashed var(--linha); border-left: 6px solid var(--linha); font-weight: 500; font-size: 17px; }
-.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-@media (max-width: 1040px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 420px) { .cards { grid-template-columns: minmax(0, 1fr); } }
 .card { background: var(--sup); border: 1px solid var(--linha); border-radius: 16px; padding: 18px; display: grid; gap: 6px; align-content: start; min-width: 0; container-type: inline-size; }
 .card span { font: 600 12px var(--f-tit); letter-spacing: .08em; text-transform: uppercase; color: var(--tx2); }
@@ -76,8 +113,20 @@ main { padding-block: 24px 48px; display: grid; grid-template-columns: minmax(0,
 .pil.ok { background: var(--ok-bg); color: var(--ok); }
 .pil.warn { background: var(--warn-bg); color: var(--warn); }
 .pil.no { background: var(--no-bg); color: var(--no); }
+
+.quebra { background: var(--sup); border: 1px solid var(--linha); border-radius: 16px; padding: 18px 20px; }
+.quebra h2 { font: 600 13px var(--f-tit); letter-spacing: .1em; text-transform: uppercase; color: var(--tx2); margin: 0 0 6px; }
+.quebra table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.quebra td { padding: 10px 0; border-top: 1px solid var(--linha); vertical-align: top; }
+.quebra tr:first-child td { border-top: 0; }
+.quebra td:last-child { text-align: right; font-weight: 600; white-space: nowrap; padding-left: 12px; }
+.quebra td small { display: block; color: var(--tx2); font-size: 13px; }
+.quebra tfoot td { border-top: 2px solid var(--linha); font-weight: 700; }
 .nota { color: var(--tx2); font-size: 13px; margin: 0; }
+.aviso { border-left: 3px solid var(--ouro); padding-left: 10px; }
 </style>
+</head>
+<body>
 
 <header class="faixa"><div class="dentro">
   <div class="olho">Programa Fábrica Blindada</div>
@@ -85,45 +134,131 @@ main { padding-block: 24px 48px; display: grid; grid-template-columns: minmax(0,
 </div></header>
 
 <main class="dentro">
-  <form class="painel" id="form" autocomplete="off" novalidate>
-    <h2>Dados da fábrica</h2>
-    <div class="campo"><span id="tipo-rot">Tipo de fábrica</span>
-      <div class="seg" role="radiogroup" aria-labelledby="tipo-rot">
-        <label><input type="radio" name="tipo" id="tipo-racao" value="Ração" checked>Ração</label>
-        <label><input type="radio" name="tipo" id="tipo-premix" value="Premix">Premix</label>
+  <form class="entradas" id="form" autocomplete="off" novalidate>
+
+    <fieldset class="painel">
+      <h2>Módulos contratados</h2>
+      <div class="mods">
+        <label class="mod"><input type="checkbox" name="mod" value="qual" checked><b>Qualidade</b><small>Melhoria estimada sobre o faturamento</small></label>
+        <label class="mod"><input type="checkbox" name="mod" value="prod" checked><b>Produção</b><small>Melhoria estimada sobre o faturamento</small></label>
+        <label class="mod"><input type="checkbox" name="mod" value="lid" checked><b>Liderança</b><small>Redução do turnover de colaboradores</small></label>
+        <label class="mod"><input type="checkbox" name="mod" value="reg" checked><b>Regulatório</b><small>Redução do risco de autuação e interdição</small></label>
       </div>
-    </div>
-    <div class="campo"><label for="prod">Produção mensal</label>
-      <div class="ent"><input id="prod" inputmode="decimal" placeholder="0"><i>t/mês</i></div></div>
-    <div class="campo"><label for="preco">Preço médio por tonelada</label>
-      <div class="ent"><i>R$</i><input id="preco" inputmode="decimal" placeholder="0,00"><i>/t</i></div></div>
-    <div class="campo"><label for="melhoria">Melhoria estimada</label>
-      <div class="ent"><input id="melhoria" inputmode="decimal" value="0,2"><i>% do faturamento</i></div></div>
-    <div class="campo"><label for="invest">Investimento anual</label>
-      <div class="ent"><i>R$</i><input id="invest" inputmode="decimal" value="80.000"><i>/ano</i></div></div>
+      <div class="tabela-precos" id="precos" aria-label="Tabela de preços por quantidade de módulos">
+        <div data-n="1">1 módulo<strong>R$ 24 mil</strong></div>
+        <div data-n="2">2 módulos<strong>R$ 45 mil</strong></div>
+        <div data-n="3">3 módulos<strong>R$ 56 mil</strong></div>
+        <div data-n="4">4 módulos<strong>R$ 65 mil</strong></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="painel" id="sec-fab">
+      <h2>Dados da fábrica</h2>
+      <p>Preencha o que a fábrica produz. Se produzir só um dos dois, deixe o outro em branco.</p>
+      <h3 class="sub">Ração</h3>
+      <div class="campo"><label for="prod-racao">Produção mensal de ração</label>
+        <div class="ent"><input id="prod-racao" inputmode="decimal" placeholder="0"><i>t/mês</i></div></div>
+      <div class="campo"><label for="preco-racao">Preço médio da ração</label>
+        <div class="ent"><i>R$</i><input id="preco-racao" inputmode="decimal" placeholder="0,00"><i>/t</i></div></div>
+      <h3 class="sub">Premix</h3>
+      <div class="campo"><label for="prod-premix">Produção mensal de premix</label>
+        <div class="ent"><input id="prod-premix" inputmode="decimal" placeholder="0"><i>t/mês</i></div></div>
+      <div class="campo"><label for="preco-premix">Preço médio do premix</label>
+        <div class="ent"><i>R$</i><input id="preco-premix" inputmode="decimal" placeholder="0,00"><i>/t</i></div></div>
+      <p class="calc-linha" id="fat-linha"></p>
+    </fieldset>
+
+    <fieldset class="painel" id="sec-qual">
+      <h2>Qualidade</h2>
+      <div class="campo"><label for="m-qual">Melhoria estimada</label>
+        <div class="ent"><input id="m-qual" inputmode="decimal" value="0,1"><i>% do faturamento</i></div></div>
+    </fieldset>
+
+    <fieldset class="painel" id="sec-prod">
+      <h2>Produção</h2>
+      <div class="campo"><label for="m-prod">Melhoria estimada</label>
+        <div class="ent"><input id="m-prod" inputmode="decimal" value="0,2"><i>% do faturamento</i></div></div>
+    </fieldset>
+
+    <fieldset class="painel" id="sec-lid">
+      <h2>Liderança</h2>
+      <p>Benefício calculado pelo custo das saídas de colaboradores que deixam de acontecer.</p>
+      <div class="campo"><label for="saidas">Saídas evitadas por ano</label>
+        <div class="ent"><input id="saidas" inputmode="decimal" value="3"><i>colaboradores</i></div></div>
+      <div class="campo"><label for="salario">Salário médio mensal do colaborador</label>
+        <div class="ent"><i>R$</i><input id="salario" inputmode="decimal" placeholder="0,00"><i>/mês</i></div></div>
+      <p class="calc-linha" id="lid-linha"></p>
+      <details>
+        <summary>Premissa do custo por saída</summary>
+        <div class="grade">
+          <div class="campo"><label for="mult">Custo de cada saída</label>
+            <div class="ent"><input id="mult" inputmode="decimal" value="3"><i>salários</i></div></div>
+          <p class="nota">Soma rescisão e encargos (cerca de 1,5 salário) com recrutamento, treinamento e produtividade perdida até o substituto render (cerca de 1,5 salário).</p>
+        </div>
+      </details>
+    </fieldset>
+
+    <fieldset class="painel" id="sec-reg">
+      <h2>Regulatório <em id="reg-pts"></em></h2>
+      <p>Responda sobre a operação da fábrica para estimar a exposição a autuações.</p>
+      <div>
+        <div class="perg"><span id="q1">Fabrica ração com medicamentos?</span>
+          <div class="seg" role="radiogroup" aria-labelledby="q1"><label><input type="radio" name="r-med" value="25">Sim</label><label><input type="radio" name="r-med" value="0" checked>Não</label></div></div>
+        <div class="perg"><span id="q2">Usa melhoradores de desempenho ou anticoccidianos?</span>
+          <div class="seg" role="radiogroup" aria-labelledby="q2"><label><input type="radio" name="r-mel" value="20">Sim</label><label><input type="radio" name="r-mel" value="0" checked>Não</label></div></div>
+        <div class="perg"><span id="q3">Recebeu auto de infração ou notificação nos últimos 2 anos?</span>
+          <div class="seg" role="radiogroup" aria-labelledby="q3"><label><input type="radio" name="r-aut" value="20">Sim</label><label><input type="radio" name="r-aut" value="0" checked>Não</label></div></div>
+        <div class="perg"><span id="q4">Tem programa de autocontrole (BPF) documentado e atualizado?</span>
+          <div class="seg" role="radiogroup" aria-labelledby="q4"><label><input type="radio" name="r-bpf" value="0" checked>Sim</label><label><input type="radio" name="r-bpf" value="15">Não</label></div></div>
+        <div class="perg"><span id="q5">Exporta ou fornece para cliente exportador?</span>
+          <div class="seg" role="radiogroup" aria-labelledby="q5"><label><input type="radio" name="r-exp" value="10">Sim</label><label><input type="radio" name="r-exp" value="0" checked>Não</label></div></div>
+        <div class="perg"><span id="q6">O responsável técnico acompanha a rotina da fábrica?</span>
+          <div class="seg" role="radiogroup" aria-labelledby="q6"><label><input type="radio" name="r-rt" value="0" checked>Sim</label><label><input type="radio" name="r-rt" value="10">Não</label></div></div>
+      </div>
+      <div class="risco ok" id="reg-risco"></div>
+      <p class="nota aviso">A redução de 90% do risco considera que a fábrica aplique na rotina o que é orientado nas aulas do módulo.</p>
+      <details>
+        <summary>Premissas do risco regulatório</summary>
+        <div class="grade">
+          <div class="campo"><label for="multa">Multa de referência por autuação</label>
+            <div class="ent"><i>R$</i><input id="multa" inputmode="decimal" value="30.000"></div></div>
+          <div class="campo"><label for="dias">Paralisação em caso de interdição</label>
+            <div class="ent"><input id="dias" inputmode="decimal" value="5"><i>dias de faturamento</i></div></div>
+          <div class="campo"><label for="reducao">Redução do risco com o programa</label>
+            <div class="ent"><input id="reducao" inputmode="decimal" value="90"><i>%</i></div></div>
+          <p class="nota">Chance de autuação no ano = 5% + 0,45 ponto percentual por ponto de risco (de 5% a 50%). Benefício anual = chance × (multa + dias parados × faturamento diário) × redução do risco.</p>
+        </div>
+      </details>
+    </fieldset>
+
     <button type="button" class="limpar" id="limpar">Limpar e voltar aos valores padrão</button>
   </form>
 
   <section class="res" aria-live="polite">
-    <p class="frase vazia" id="frase">Informe a produção mensal e o preço médio por tonelada para calcular o payback.</p>
+    <p class="frase vazia" id="frase">Selecione os módulos e preencha os dados para calcular o payback.</p>
     <div class="cards">
-      <div class="card"><span>Faturamento mensal</span><output id="o-fat">—</output><small id="o-tipo"></small></div>
-      <div class="card"><span>Benefício mensal</span><output id="o-bm">—</output></div>
-      <div class="card"><span>Benefício anual</span><output id="o-ba">—</output></div>
-      <div class="card dest"><span>Payback</span><output id="o-pay">—</output><b class="pil" id="p-pay"></b></div>
-      <div class="card"><span>Resultado líquido anual</span><output id="o-res">—</output></div>
-      <div class="card"><span>ROI anual</span><output id="o-roi">—</output><b class="pil" id="p-roi"></b></div>
+      <div class="card"><span>Investimento</span><output id="o-inv">—</output><small id="o-inv-s"></small></div>
+      <div class="card dest"><span>Payback</span><output id="o-pay">—</output><small id="o-pay-s"></small><b class="pil" id="p-pay"></b></div>
+      <div class="card"><span>Resultado em 12 meses</span><output id="o-res">—</output><small>Retorno do ano menos o investimento</small></div>
+      <div class="card"><span>ROI em 12 meses</span><output id="o-roi">—</output><b class="pil" id="p-roi"></b></div>
     </div>
-    <p class="nota">Estimativa de referência calculada com a melhoria informada. O resultado efetivo depende das oportunidades capturadas em cada fábrica.</p>
+    <div class="quebra" id="quebra" hidden>
+      <h2>Benefício anual por módulo</h2>
+      <table><tbody id="q-corpo"></tbody><tfoot><tr><td>Total</td><td id="q-total"></td></tr></tfoot></table>
+    </div>
+    <p class="nota">O payback considera um prazo mínimo de 90 dias somado ao tempo calculado para o benefício cobrir o investimento (exceto quando o Regulatório é contratado sozinho). Estimativa de referência calculada com as premissas informadas. O resultado efetivo depende das oportunidades capturadas em cada fábrica.</p>
   </section>
 </main>
 
 <script>
 (function () {
   const $ = id => document.getElementById(id);
-  const nf = (d) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const nf = d => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const nfx = d => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: d });
   const brl = v => (v < 0 ? '−R$ ' : 'R$ ') + nf(2).format(Math.abs(v));
+  const brl0 = v => (v < 0 ? '−R$ ' : 'R$ ') + nf(0).format(Math.abs(v));
   const n1 = v => nf(1).format(v);
+  const meses = v => n1(v) + (v >= 0.95 && v < 1.05 ? ' mês' : ' meses');
   function parse(s) {
     s = String(s || '').trim().replace(/\s|R\$|%/g, '');
     if (!s) return null;
@@ -132,43 +267,126 @@ main { padding-block: 24px 48px; display: grid; grid-template-columns: minmax(0,
     const v = Number(s);
     return isFinite(v) ? v : null;
   }
-  const fmtCampo = { prod: v => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(v), preco: v => nf(2).format(v), melhoria: v => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(v), invest: v => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(v) };
+  const num = id => parse($(id).value);
+  const radio = name => Number(document.querySelector('input[name="' + name + '"]:checked').value);
+
+  const PRECO = { 1: 24000, 2: 45000, 3: 56000, 4: 65000 };
+  const AVULSO = 24000;
+  const CARENCIA = 3; // 90 dias mínimos antes do retorno, em meses
+  const NOMES = { qual: 'Qualidade', prod: 'Produção', lid: 'Liderança', reg: 'Regulatório' };
+  const ORDEM = ['qual', 'prod', 'lid', 'reg'];
+  const PADRAO = { 'prod-racao': '', 'preco-racao': '', 'prod-premix': '', 'preco-premix': '','m-qual': '0,1', 'm-prod': '0,2', saidas: '3', salario: '', mult: '3', multa: '30.000', dias: '5', reducao: '90' };
+  const fmtCampo = {
+    'prod-racao': v => nfx(2).format(v), 'preco-racao': v => nf(2).format(v), 'prod-premix': v => nfx(2).format(v), 'preco-premix': v => nf(2).format(v),'m-qual': v => nfx(3).format(v), 'm-prod': v => nfx(3).format(v),
+    saidas: v => nfx(1).format(v), salario: v => nf(2).format(v), mult: v => nfx(2).format(v), multa: v => nfx(2).format(v),
+    dias: v => nfx(1).format(v), reducao: v => nfx(1).format(v)
+  };
+  const lista = arr => arr.length < 2 ? arr.join('') : arr.slice(0, -1).join(', ') + ' e ' + arr[arr.length - 1];
 
   function calc() {
-    const prod = parse($('prod').value), preco = parse($('preco').value), mel = parse($('melhoria').value), inv = parse($('invest').value);
-    const tipo = document.querySelector('input[name="tipo"]:checked').value;
     const set = (id, t) => { $(id).textContent = t; };
     const pil = (id, cls, t) => { const el = $(id); el.className = 'pil ' + cls; el.textContent = t; };
-    const fat = prod !== null && preco !== null ? prod * preco : null;
-    const bm = fat !== null && mel !== null ? fat * mel / 100 : null;
-    const ba = bm !== null ? bm * 12 : null;
-    const pay = bm > 0 && inv > 0 ? inv / bm : null;
-    const res = ba !== null && inv !== null ? ba - inv : null;
-    const roi = res !== null && inv > 0 ? res / inv * 100 : null;
+    const sel = ORDEM.filter(k => document.querySelector('input[name="mod"][value="' + k + '"]').checked);
+    const n = sel.length;
+    ORDEM.forEach(k => { $('sec-' + k).hidden = !sel.includes(k); });
+    $('sec-fab').hidden = !(sel.includes('qual') || sel.includes('prod') || sel.includes('reg'));
+    document.querySelectorAll('#precos div').forEach(d => d.classList.toggle('on', Number(d.dataset.n) === n));
 
-    set('o-fat', fat !== null ? brl(fat) : '—');
-    set('o-tipo', fat !== null ? 'Fábrica de ' + tipo.toLowerCase() : '');
-    set('o-bm', bm !== null ? brl(bm) : '—');
-    set('o-ba', ba !== null ? brl(ba) : '—');
+    // Faturamento = ração (t × preço médio) + premix (t × preço médio). Linha em branco conta como zero; linha pela metade bloqueia o cálculo.
+    const linha = (a, b) => { const t = num(a), p = num(b); return t === null && p === null ? 0 : t === null || p === null ? null : t * p; };
+    const fR = linha('prod-racao', 'preco-racao'), fP = linha('prod-premix', 'preco-premix');
+    const fat = fR !== null && fP !== null && fR + fP > 0 ? fR + fP : null;
+    $('fat-linha').innerHTML = fat !== null
+      ? 'Faturamento mensal estimado: <strong>' + brl0(fat) + '</strong>' + (fR > 0 && fP > 0 ? ' (ração ' + brl0(fR) + ' + premix ' + brl0(fP) + ')' : '')
+      : fR === null || fP === null ? 'Preencha a produção e o preço médio da mesma linha.' : '';
+
+    // Liderança
+    const saidas = num('saidas'), sal = num('salario'), mult = num('mult');
+    const custoSaida = sal !== null && mult !== null ? sal * mult : null;
+    $('lid-linha').innerHTML = custoSaida !== null
+      ? 'Custo estimado por saída: <strong>' + brl0(custoSaida) + '</strong>' : 'Informe o salário médio para estimar o custo de cada saída.';
+
+    // Regulatório
+    const pts = radio('r-med') + radio('r-mel') + radio('r-aut') + radio('r-bpf') + radio('r-exp') + radio('r-rt');
+    const chance = 0.05 + pts * 0.0045;
+    const nivel = pts < 30 ? ['ok', 'Risco regulatório baixo'] : pts < 60 ? ['warn', 'Risco regulatório moderado'] : ['no', 'Risco regulatório alto'];
+    const rr = $('reg-risco');
+    rr.className = 'risco ' + nivel[0];
+    rr.innerHTML = '<strong>' + nivel[1] + '</strong>Chance estimada de autuação no ano: ' + nfx(0).format(chance * 100) + '%';
+    set('reg-pts', pts + ' de 100 pontos');
+    const multa = num('multa'), dias = num('dias'), red = num('reducao');
+
+    const ben = {}; // benefício anual por módulo
+    const base = {};
+    if (fat !== null) {
+      const mq = num('m-qual'), mp = num('m-prod');
+      if (mq !== null) { ben.qual = fat * mq / 100 * 12; base.qual = nfx(3).format(mq) + '% do faturamento'; }
+      if (mp !== null) { ben.prod = fat * mp / 100 * 12; base.prod = nfx(3).format(mp) + '% do faturamento'; }
+      if (multa !== null && dias !== null && red !== null) {
+        const impacto = multa + dias * fat / 30;
+        ben.reg = chance * impacto * red / 100;
+        base.reg = nfx(0).format(chance * 100) + '% de chance × ' + brl0(impacto) + ' por autuação × ' + nfx(1).format(red) + '% de redução';
+      }
+    }
+    if (custoSaida !== null && saidas !== null) {
+      ben.lid = saidas * custoSaida;
+      base.lid = nfx(1).format(saidas) + (saidas === 1 ? ' saída evitada' : ' saídas evitadas') + ' × ' + brl0(custoSaida);
+    }
+
+    const inv = n ? PRECO[n] : null;
+    const falta = sel.filter(k => ben[k] === undefined);
+    const completo = n > 0 && falta.length === 0;
+    const ba = completo ? sel.reduce((s, k) => s + ben[k], 0) : null;
+    const bm = ba !== null ? ba / 12 : null;
+    const retorno = bm > 0 ? inv / bm : null; // meses para o benefício cobrir o investimento
+    const carencia = n === 1 && sel[0] === 'reg' ? 0 : CARENCIA; // Regulatório sozinho não tem os 90 dias
+    const pay = retorno !== null ? carencia + retorno : null; // mínimo de 90 dias + cálculo
+    const res = ba !== null ? ba - inv : null;
+    const roi = res !== null ? res / inv * 100 : null;
+
+    set('o-inv', inv !== null ? brl(inv) : '—');
+    if (n > 1) {
+      const econ = n * AVULSO - inv;
+      set('o-inv-s', n + ' módulos · economia de ' + nfx(2).format(econ / (n * AVULSO) * 100) + '% (' + brl0(econ) + ')');
+    } else set('o-inv-s', n === 1 ? '1 módulo avulso' : '');
     set('o-res', res !== null ? brl(res) : '—');
     set('o-roi', roi !== null ? n1(roi) + '%' : '—');
     if (pay !== null) {
-      set('o-pay', n1(pay) + (pay < 1.05 && pay >= 0.95 ? ' mês' : ' meses'));
+      set('o-pay', meses(pay));
+      set('o-pay-s', carencia ? '90 dias + ' + meses(retorno) + ' de retorno' : 'Sem o prazo de 90 dias: só Regulatório');
       pil('p-pay', pay <= 12 ? 'ok' : pay <= 24 ? 'warn' : 'no', pay <= 12 ? 'Retorno dentro do ano' : pay <= 24 ? 'Retorno entre 12 e 24 meses' : 'Retorno acima de 24 meses');
-    } else { set('o-pay', '—'); pil('p-pay', '', ''); }
+    } else { set('o-pay', '—'); set('o-pay-s', ''); pil('p-pay', '', ''); }
     if (roi !== null) pil('p-roi', roi > 0 ? 'ok' : 'no', roi > 0 ? 'Resultado positivo' : 'Resultado negativo'); else pil('p-roi', '', '');
+
+    // Quebra por módulo
+    const corpo = $('q-corpo');
+    corpo.textContent = '';
+    sel.forEach(k => {
+      const tr = corpo.insertRow();
+      const a = tr.insertCell(), b = tr.insertCell();
+      a.textContent = NOMES[k];
+      if (base[k]) { const s = document.createElement('small'); s.textContent = base[k]; a.appendChild(s); }
+      b.textContent = ben[k] !== undefined ? brl0(ben[k]) : '—';
+    });
+    $('quebra').hidden = n === 0;
+    set('q-total', ba !== null ? brl0(ba) : '—');
 
     const fr = $('frase');
     if (pay !== null) {
       fr.className = 'frase';
-      fr.textContent = 'Com uma melhoria de ' + new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(mel) + '%, o Programa Fábrica Blindada se paga em aproximadamente ' + n1(pay) + (pay < 1.05 && pay >= 0.95 ? ' mês.' : ' meses.');
+      fr.textContent = (n === 4 ? 'Com os 4 módulos' : n === 1 ? 'Com o módulo ' + NOMES[sel[0]] : 'Com os módulos ' + lista(sel.map(k => NOMES[k])))
+        + ', o Programa Fábrica Blindada se paga em aproximadamente ' + meses(pay) + '.';
     } else {
       fr.className = 'frase vazia';
-      fr.textContent = fat === null ? 'Informe a produção mensal e o preço médio por tonelada para calcular o payback.'
-        : !(inv > 0) ? 'Informe o investimento anual para calcular o payback.'
-        : 'Informe uma melhoria estimada maior que zero para calcular o payback.';
+      const precisaFat = falta.some(k => k !== 'lid') && fat === null;
+      fr.textContent = n === 0 ? 'Selecione ao menos um módulo para calcular o payback.'
+        : precisaFat ? 'Informe a produção mensal e o preço médio da ração e/ou do premix para calcular o payback.'
+        : falta.includes('lid') ? 'Informe o salário médio e as saídas evitadas no módulo Liderança para calcular o payback.'
+        : falta.length ? 'Preencha as premissas do módulo ' + NOMES[falta[0]] + ' para calcular o payback.'
+        : 'Com os valores informados o benefício é zero; revise as premissas para calcular o payback.';
     }
   }
+
   $('form').addEventListener('input', calc);
   $('form').addEventListener('change', calc);
   $('form').addEventListener('submit', e => e.preventDefault());
@@ -177,12 +395,14 @@ main { padding-block: 24px 48px; display: grid; grid-template-columns: minmax(0,
     const v = parse(el.value); if (v !== null) el.value = f(v);
   });
   $('limpar').addEventListener('click', () => {
-    $('prod').value = ''; $('preco').value = ''; $('melhoria').value = '0,2'; $('invest').value = '80.000';
-    $('tipo-racao').checked = true; calc(); $('prod').focus();
+    Object.keys(PADRAO).forEach(id => { $(id).value = PADRAO[id]; });
+    document.querySelectorAll('input[name="mod"]').forEach(c => { c.checked = true; });
+    ['r-med', 'r-mel', 'r-aut', 'r-bpf', 'r-exp', 'r-rt'].forEach(nm => { document.querySelector('input[name="' + nm + '"][value="0"]').checked = true; });
+    document.querySelectorAll('details').forEach(d => { d.open = false; });
+    calc(); $('prod-racao').focus();
   });
   calc();
 })();
 </script>
-
 </body>
 </html>
