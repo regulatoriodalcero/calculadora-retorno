@@ -69,11 +69,6 @@ main { padding-block: 24px 48px; display: grid; grid-template-columns: minmax(0,
 .mod small { color: var(--tx2); font-size: 13px; line-height: 1.35; }
 .mod:has(input:checked) { border-color: var(--sel); box-shadow: inset 0 0 0 1px var(--sel); }
 .mod:has(input:focus-visible) { outline: 2px solid var(--foco); outline-offset: 2px; }
-.tabela-precos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.tabela-precos div { border-radius: 10px; background: var(--sup2); padding: 8px 6px; text-align: center; font-size: 12px; color: var(--tx2); line-height: 1.3; }
-.tabela-precos div strong { display: block; font: 600 13px var(--f-tit); color: var(--tx); font-variant-numeric: tabular-nums; }
-.tabela-precos div.on { background: var(--sel); color: var(--sel-tx); }
-.tabela-precos div.on strong { color: var(--sel-tx); }
 
 /* Perguntas sim/não do regulatório */
 .perg { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 10px; align-items: center; padding-block: 10px; border-top: 1px solid var(--linha); }
@@ -144,12 +139,9 @@ details .grade { display: grid; gap: 12px; }
         <label class="mod"><input type="checkbox" name="mod" value="lid" checked><b>Liderança</b><small>Redução do turnover de colaboradores</small></label>
         <label class="mod"><input type="checkbox" name="mod" value="reg" checked><b>Regulatório</b><small>Redução do risco de autuação e interdição</small></label>
       </div>
-      <div class="tabela-precos" id="precos" aria-label="Tabela de preços por quantidade de módulos">
-        <div data-n="1">1 módulo<strong>R$ 24 mil</strong></div>
-        <div data-n="2">2 módulos<strong>R$ 45 mil</strong></div>
-        <div data-n="3">3 módulos<strong>R$ 56 mil</strong></div>
-        <div data-n="4">4 módulos<strong>R$ 65 mil</strong></div>
-      </div>
+      <div class="campo"><label for="invest">Valor do investimento</label>
+        <div class="ent"><i>R$</i><input id="invest" inputmode="decimal" placeholder="0,00"></div>
+        <small class="calc-linha">Informe o valor fechado com a empresa para os módulos marcados.</small></div>
     </fieldset>
 
     <fieldset class="painel" id="sec-fab">
@@ -270,12 +262,10 @@ details .grade { display: grid; gap: 12px; }
   const num = id => parse($(id).value);
   const radio = name => Number(document.querySelector('input[name="' + name + '"]:checked').value);
 
-  const PRECO = { 1: 24000, 2: 45000, 3: 56000, 4: 65000 };
-  const AVULSO = 24000;
   const CARENCIA = 3; // 90 dias mínimos antes do retorno, em meses
   const NOMES = { qual: 'Qualidade', prod: 'Produção', lid: 'Liderança', reg: 'Regulatório' };
   const ORDEM = ['qual', 'prod', 'lid', 'reg'];
-  const PADRAO = { 'prod-racao': '', 'preco-racao': '', 'prod-premix': '', 'preco-premix': '','m-qual': '0,1', 'm-prod': '0,2', saidas: '3', salario: '', mult: '3', multa: '30.000', dias: '5', reducao: '90' };
+  const PADRAO = { 'prod-racao': '', 'preco-racao': '', 'prod-premix': '', 'preco-premix': '', invest: '', 'm-qual': '0,1', 'm-prod': '0,2', saidas: '3', salario: '', mult: '3', multa: '30.000', dias: '5', reducao: '90' };
   const fmtCampo = {
     'prod-racao': v => nfx(2).format(v), 'preco-racao': v => nf(2).format(v), 'prod-premix': v => nfx(2).format(v), 'preco-premix': v => nf(2).format(v),'m-qual': v => nfx(3).format(v), 'm-prod': v => nfx(3).format(v),
     saidas: v => nfx(1).format(v), salario: v => nf(2).format(v), mult: v => nfx(2).format(v), multa: v => nfx(2).format(v),
@@ -290,7 +280,6 @@ details .grade { display: grid; gap: 12px; }
     const n = sel.length;
     ORDEM.forEach(k => { $('sec-' + k).hidden = !sel.includes(k); });
     $('sec-fab').hidden = !(sel.includes('qual') || sel.includes('prod') || sel.includes('reg'));
-    document.querySelectorAll('#precos div').forEach(d => d.classList.toggle('on', Number(d.dataset.n) === n));
 
     // Faturamento = ração (t × preço médio) + premix (t × preço médio). Linha em branco conta como zero; linha pela metade bloqueia o cálculo.
     const linha = (a, b) => { const t = num(a), p = num(b); return t === null && p === null ? 0 : t === null || p === null ? null : t * p; };
@@ -333,22 +322,20 @@ details .grade { display: grid; gap: 12px; }
       base.lid = nfx(1).format(saidas) + (saidas === 1 ? ' saída evitada' : ' saídas evitadas') + ' × ' + brl0(custoSaida);
     }
 
-    const inv = n ? PRECO[n] : null;
+    const invDig = num('invest');
+    const inv = n && invDig > 0 ? invDig : null;
     const falta = sel.filter(k => ben[k] === undefined);
     const completo = n > 0 && falta.length === 0;
     const ba = completo ? sel.reduce((s, k) => s + ben[k], 0) : null;
     const bm = ba !== null ? ba / 12 : null;
-    const retorno = bm > 0 ? inv / bm : null; // meses para o benefício cobrir o investimento
+    const retorno = bm > 0 && inv !== null ? inv / bm : null; // meses para o benefício cobrir o investimento
     const carencia = n === 1 && sel[0] === 'reg' ? 0 : CARENCIA; // Regulatório sozinho não tem os 90 dias
-    const pay = retorno !== null ? carencia + retorno : null; // mínimo de 90 dias + cálculo
-    const res = ba !== null ? ba - inv : null;
+    const pay = retorno !== null && inv !== null ? carencia + retorno : null; // mínimo de 90 dias + cálculo
+    const res = ba !== null && inv !== null ? ba - inv : null;
     const roi = res !== null ? res / inv * 100 : null;
 
     set('o-inv', inv !== null ? brl(inv) : '—');
-    if (n > 1) {
-      const econ = n * AVULSO - inv;
-      set('o-inv-s', n + ' módulos · economia de ' + nfx(2).format(econ / (n * AVULSO) * 100) + '% (' + brl0(econ) + ')');
-    } else set('o-inv-s', n === 1 ? '1 módulo avulso' : '');
+    set('o-inv-s', n ? (n === 1 ? '1 módulo' : n + ' módulos') : '');
     set('o-res', res !== null ? brl(res) : '—');
     set('o-roi', roi !== null ? n1(roi) + '%' : '—');
     if (pay !== null) {
@@ -380,6 +367,7 @@ details .grade { display: grid; gap: 12px; }
       fr.className = 'frase vazia';
       const precisaFat = falta.some(k => k !== 'lid') && fat === null;
       fr.textContent = n === 0 ? 'Selecione ao menos um módulo para calcular o payback.'
+        : inv === null ? 'Informe o valor do investimento para calcular o payback.'
         : precisaFat ? 'Informe a produção mensal e o preço médio da ração e/ou do premix para calcular o payback.'
         : falta.includes('lid') ? 'Informe o salário médio e as saídas evitadas no módulo Liderança para calcular o payback.'
         : falta.length ? 'Preencha as premissas do módulo ' + NOMES[falta[0]] + ' para calcular o payback.'
